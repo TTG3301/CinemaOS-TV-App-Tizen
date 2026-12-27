@@ -33,6 +33,7 @@ import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -82,6 +83,9 @@ class CinemaOsSyncService @Inject constructor(
     fun start() {
         scope.launch {
             account.session.map { it?.uid }.distinctUntilChanged().collect { uid ->
+                // Progress still waiting to be sent belongs to the account that was signed in.
+                pendingPush.clear()
+                lastPushAt.clear()
                 if (uid != null) pullAll()
             }
         }
@@ -159,7 +163,7 @@ class CinemaOsSyncService @Inject constructor(
 
     private suspend fun pullHistory(pid: Int) {
         val uid = account.session.value?.uid ?: return
-        val (arr, _) = getJsonArray("/api/watch-history") ?: return
+        val (arr, _) = getJsonArray("/api/watch-history") ?: throw IOException("history not loaded")
         val pendingIds = pendingDocIds("/api/watch-history", uid)
         migrateTmdbEntries(pid)
         val local = watchProgressPreferences.observeAllProgress(pid).first()
@@ -300,7 +304,7 @@ class CinemaOsSyncService @Inject constructor(
         var offset = 0
         var guard = 0
         while (guard++ < 40) {
-            val (arr, next) = getJsonArray("/api/watchlist?offset=$offset") ?: return
+            val (arr, next) = getJsonArray("/api/watchlist?offset=$offset") ?: throw IOException("watchlist not loaded")
             for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { rows += it }
             if (next == null || next <= offset) break
             offset = next
