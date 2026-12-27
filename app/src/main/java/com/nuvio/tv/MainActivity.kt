@@ -163,6 +163,8 @@ import com.nuvio.tv.data.local.AppOnboardingDataStore
 import com.nuvio.tv.data.local.AuthSessionNoticeDataStore
 import com.nuvio.tv.data.local.ExperienceModeDataStore
 import com.nuvio.tv.data.local.LayoutPreferenceDataStore
+import com.nuvio.tv.data.local.ReleaseReminderStore
+import com.nuvio.tv.data.local.dueReminders
 import com.nuvio.tv.data.local.StartupAuthNotice
 import com.nuvio.tv.data.local.ThemeDataStore
 import com.nuvio.tv.data.repository.MemberAccessRepository
@@ -285,6 +287,9 @@ open class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var themeDataStore: ThemeDataStore
+
+    @Inject
+    lateinit var releaseReminderStore: ReleaseReminderStore
 
     @Inject
     lateinit var layoutPreferenceDataStore: LayoutPreferenceDataStore
@@ -1287,6 +1292,20 @@ open class MainActivity : ComponentActivity() {
                         com.nuvio.tv.ui.components.ExitConfirmDialog(
                             onExit = { showExitDialog = false; exitNow() },
                             onDismiss = { showExitDialog = false },
+                        )
+                    }
+
+                    val reminders by releaseReminderStore.reminders.collectAsState(initial = emptyList())
+                    // Not over a video: the main pages only.
+                    val dueNow = if (currentRoute in rootRoutes) {
+                        dueReminders(reminders, java.time.LocalDate.now())
+                    } else {
+                        emptyList()
+                    }
+                    if (dueNow.isNotEmpty()) {
+                        com.nuvio.tv.ui.components.ReleaseReminderDialog(
+                            reminders = dueNow,
+                            onDismiss = { lifecycleScope.launch { releaseReminderStore.remove(dueNow) } },
                         )
                     }
 
