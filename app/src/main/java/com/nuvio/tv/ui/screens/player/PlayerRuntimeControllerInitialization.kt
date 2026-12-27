@@ -99,7 +99,6 @@ private const val PLAYER_RELEASE_TIMEOUT_MS = 3000L
 private const val PLAYER_REBUILD_SETTLE_DELAY_MS = 120L
 private const val ADAPTIVE_QUALITY_INCREASE_MIN_DURATION_MS = 2_000
 private const val ADAPTIVE_INITIAL_BITRATE_ESTIMATE_BPS = 25_000_000L
-private const val RN_STOCK_LOAD_CONTROL = true
 
 internal data class StartupSubtitlePreparation(
     val fetchedSubtitles: List<Subtitle>,
@@ -522,7 +521,8 @@ internal fun PlayerRuntimeController.initializePlayer(
             }
             currentParallelChunkOverheadMb = parallelOverheadMb
 
-            val loadControl = if (RN_STOCK_LOAD_CONTROL) {
+            // Same buffering as the CinemaOS app unless one of the two buffer settings is switched on.
+            val loadControl = if (!playerSettings.nuvioPerformanceModeEnabled && !playerSettings.bufferEngineEnabled) {
                 effectiveBackBufferDurationMs = 0
                 currentBitrateAwareLoadControl = null
                 Log.i(PlayerRuntimeController.TAG, "BUFFER_GATE: RN-equivalent DefaultLoadControl 15/30/2.5/5s host=${url.safeHost()}")
@@ -539,7 +539,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                     "BUFFER_GATE: engine=exo-native-perf master=on parallelOverheadMb=$parallelOverheadMb; NuvioExoPlayerPerformanceHelper.buildLoadControl host=${url.safeHost()}"
                 )
                 NuvioExoPlayerPerformanceHelper.buildLoadControl(context, parallelOverheadMb)
-            } else if (playerSettings.bufferEngineEnabled) {
+            } else {
                 val bufferSettings = playerSettings.bufferSettings
                 // Managed (default) caps the buffer at the device budget; off uses Target Buffer Size.
                 // Stay full here even on a DV display; first frame tightens only for confirmed DV7.
@@ -575,12 +575,17 @@ internal fun PlayerRuntimeController.initializePlayer(
                 )
                 // Both engines report through the same sampler, so whichever built last owns it.
                 NuvioExoPlayerPerformanceHelper.liveAllocator = allocator
+                // The sliders move on their own, so keep the order the player needs: start <= min <= max.
+                val minBufferMs = maxOf(
+                    bufferSettings.minBufferMs,
+                    bufferSettings.bufferForPlaybackMs,
+                    bufferSettings.bufferForPlaybackAfterRebufferMs
+                )
                 BitrateAwareLoadControl(
-                    // CinemaOS TV profile (same as the RN app): 15s min / 30s max / 2.5s start / 5s after rebuffer
-                    minBufferMs = 15_000,
-                    maxBufferMs = 30_000,
-                    bufferForPlaybackMs = 2_500,
-                    bufferForPlaybackAfterRebufferMs = 5_000,
+                    minBufferMs = minBufferMs,
+                    maxBufferMs = maxOf(bufferSettings.maxBufferMs, minBufferMs),
+                    bufferForPlaybackMs = bufferSettings.bufferForPlaybackMs,
+                    bufferForPlaybackAfterRebufferMs = bufferSettings.bufferForPlaybackAfterRebufferMs,
                     // Allow buffering past the byte budget until the minimum time threshold is
                     // met. Without this, high-bitrate remux files (e.g. 100+ Mbps UHD MKV with
                     // multiple audio tracks) exhaust the 500MB byte cap in <5s of content before
@@ -591,19 +596,6 @@ internal fun PlayerRuntimeController.initializePlayer(
                     budgetBytes = budgetBytes,
                     allocator = allocator
                 ).also { currentBitrateAwareLoadControl = it }
-            } else {
-                // Stock LoadControl: DefaultLoadControl configured with 1.5s back buffer so 1s rewind doesn't clear buffer.
-                effectiveBackBufferDurationMs = 0
-                currentBitrateAwareLoadControl = null
-                Log.i(
-                    PlayerRuntimeController.TAG,
-                    "BUFFER_GATE: engine=exo-stock master=off; DefaultLoadControl " +
-                            "(1.5s back buffer, no VOD cache) host=${url.safeHost()}"
-                )
-                DefaultLoadControl.Builder()
-                    .setBufferDurationsMs(15_000, 30_000, 2_500, 5_000)
-                    .setBackBuffer(0, /* retainBackBufferFromKeyframe = */ true)
-                    .build()
             }
             _loadControl = loadControl
 
