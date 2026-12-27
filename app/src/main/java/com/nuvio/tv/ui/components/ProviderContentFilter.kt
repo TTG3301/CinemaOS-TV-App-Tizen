@@ -36,7 +36,6 @@ object ProviderContentFilter {
 
     /** Known providers in sequential search order; unknown ones keep their relative order after. */
     fun sortIndex(name: String, anime: Boolean): Int {
-        if (name == "CinemaOS") return -1
         val n = name.lowercase()
         val list = if (anime) animeProviders else movieProviders
         val idx = list.indexOfFirst { n.contains(it) }

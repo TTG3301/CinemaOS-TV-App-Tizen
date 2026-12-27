@@ -21,12 +21,6 @@ import javax.inject.Singleton
 @Singleton
 class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
     /** Priority order: CNCVerse > HdHub > MovieBox > HDhub4u > 4KHDHub > VegaMovies > Hindmoviez > MoviesDrive > Punkflix > PurStream > 111477 > MoveNerds > 4Movies > LMScript > DesiFlix > AnimeSalt > AniZone > Torrentio. */
-    internal suspend fun cinemaMetadata(url: String): String =
-        http.fetch(url, timeoutMs = 3000L, maxBytes = 128 * 1024)?.text.orEmpty()
-
-    internal suspend fun checkCinemaLink(url: String, headers: Map<String, String>): CinemaResponse? =
-        http.fetch(url, headers + ("Range" to "bytes=0-1023"), timeoutMs = 3500L, maxBytes = 1024)
-
     val providers: List<CinemaScraper> = listOf(
         // CNCVerse Bridge: Stremio addon with direct links from multiple upstream sources.
         CncVerseScraper(http),

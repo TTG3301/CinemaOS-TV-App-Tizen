@@ -2,12 +2,6 @@ name: Build APK
 
 on:
   workflow_dispatch:
-    inputs:
-      publish:
-        description: Publish a GitHub Release (otherwise artifacts only)
-        type: boolean
-        required: true
-        default: true
 
 permissions:
   contents: write
@@ -42,7 +36,6 @@ jobs:
           SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
           MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
           INTRODB_API_URL: ${{ secrets.INTRODB_API_URL }}
-          CINEMAOS_MANIFEST_URL: ${{ secrets.CINEMAOS_MANIFEST_URL }}
           SPORTS_ADDON_URL: ${{ secrets.SPORTS_ADDON_URL }}
           SPORTS_BRIDGE_ADDON_URL: ${{ secrets.SPORTS_BRIDGE_ADDON_URL }}
         run: |
@@ -50,7 +43,7 @@ jobs:
           : > local.dev.properties
           for f in local.properties local.dev.properties; do
             echo "TMDB_API_KEY=$TMDB_API_KEY" >> "$f"
-            for name in TRAKT_CLIENT_ID SIMKL_CLIENT_ID MDBLIST_CLIENT_ID INTRODB_API_URL CINEMAOS_MANIFEST_URL SPORTS_ADDON_URL SPORTS_BRIDGE_ADDON_URL; do
+            for name in TRAKT_CLIENT_ID SIMKL_CLIENT_ID MDBLIST_CLIENT_ID INTRODB_API_URL SPORTS_ADDON_URL SPORTS_BRIDGE_ADDON_URL; do
               value="${!name}"
               if [ -n "$value" ]; then
                 echo "$name=$value" >> "$f"
@@ -88,7 +81,6 @@ jobs:
         run: |
           ./gradlew :app:testFullDebugUnitTest \
             --tests '*DirectDownloadPolicyTest' \
-            --tests '*CinemaSourceTest' \
             --tests '*AutoPlayProviderRankTest' \
             --tests '*TraktAuthServiceTest' \
             --tests '*AdaptiveStreamDownloadsTest' \
@@ -171,7 +163,6 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: inputs.publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

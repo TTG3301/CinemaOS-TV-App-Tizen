@@ -152,7 +152,6 @@ android {
         buildConfigField("String", "SIMKL_CLIENT_ID", buildConfigString(resolveProperty(devProperties, localProperties, "SIMKL_CLIENT_ID")))
         buildConfigField("String", "SIMKL_APP_NAME", buildConfigString(resolveProperty(devProperties, localProperties, "SIMKL_APP_NAME", "nuvio")))
         buildConfigField("String", "MDBLIST_CLIENT_ID", buildConfigString(resolveProperty(devProperties, localProperties, "MDBLIST_CLIENT_ID")))
-        buildConfigField("String", "CINEMAOS_MANIFEST_URL", buildConfigString(resolveProperty(devProperties, localProperties, "CINEMAOS_MANIFEST_URL")))
         buildConfigField("String", "SPORTS_ADDON_URL", buildConfigString(resolveProperty(devProperties, localProperties, "SPORTS_ADDON_URL")))
         buildConfigField("String", "SPORTS_BRIDGE_ADDON_URL", buildConfigString(resolveProperty(devProperties, localProperties, "SPORTS_BRIDGE_ADDON_URL")))
         buildConfigField("String", "TMDB_API_KEY", "\"${localProperties.getProperty("TMDB_API_KEY", "")}\"")

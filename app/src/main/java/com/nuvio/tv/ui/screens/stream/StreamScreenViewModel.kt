@@ -1117,8 +1117,7 @@ class StreamScreenViewModel @Inject constructor(
         }
 
         val orderedNames = com.nuvio.tv.ui.components.ProviderContentFilter.filterNames(
-            (listOfNotNull("CinemaOS".takeIf { com.nuvio.tv.BuildConfig.CINEMAOS_MANIFEST_URL.isNotBlank() }) +
-                directDebridSourceNames + serverSourceNames + addonNames + pluginNames +
+            (directDebridSourceNames + serverSourceNames + addonNames + pluginNames +
                 if (isAnimeContent) emptyList() else com.nuvio.tv.ui.components.ProviderContentFilter.nativeMovieProviderNames).distinct(),
             isAnimeContent
         )
@@ -1264,7 +1263,7 @@ class StreamScreenViewModel @Inject constructor(
 
             val meta = result.data
             playbackMetaVideos = meta.videos
-            if (!requiresMetadataLookup && !logo.isNullOrBlank() && !backdrop.isNullOrBlank() && !poster.isNullOrBlank()) return@launch
+            if (!requiresMetadataLookup) return@launch
             val metaGenres = meta.genres.takeIf { it.isNotEmpty() }
                 ?.joinToString(" • ") { localizedGenreLabel(context, it) }
             val metaYear = meta.releaseInfo
@@ -1275,7 +1274,7 @@ class StreamScreenViewModel @Inject constructor(
             _uiState.update { state ->
                 val posterValue = state.poster ?: meta.poster
                 val backdropValue = state.backdrop ?: meta.backdropUrl
-                val logoValue = state.logo?.takeIf { it.isNotBlank() } ?: meta.logo
+                val logoValue = state.logo ?: meta.logo
                 val genresValue = state.genres?.takeIf { it.isNotBlank() } ?: metaGenres
                 val yearValue = state.year?.takeIf { it.isNotBlank() } ?: metaYear
                 val runtimeValue = state.runtime ?: metaRuntime

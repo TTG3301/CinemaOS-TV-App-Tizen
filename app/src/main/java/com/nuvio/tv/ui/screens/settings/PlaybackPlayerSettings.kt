@@ -153,7 +153,6 @@ internal fun PlaybackPlayerInterfaceSection(
 ) {
     val internalPlayer = settings.playerPreference != PlayerPreference.EXTERNAL
 
-    LoadingScreenSetting()
     SettingsToggleRow(
         title = stringResource(R.string.playback_loading_overlay),
         subtitle = stringResource(R.string.playback_loading_overlay_sub),
@@ -275,29 +274,4 @@ internal fun InternalPlayerEngineDialog(
         width = 420.dp,
         maxHeight = 320.dp
     )
-}
-
-@Composable
-internal fun LoadingScreenSetting() {
-    val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("cinema_ui", 0)
-    val look = androidx.compose.runtime.remember {
-        androidx.compose.runtime.mutableStateOf(com.nuvio.tv.ui.screens.player.LoadingLook.read(prefs.getString("loading_screen", null)))
-    }
-    val visible = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    SettingsActionRow(title = "Loading screen", subtitle = null, value = look.value.label, onClick = { visible.value = true })
-    if (visible.value) {
-        SettingsSingleChoiceDialog(
-            title = "Loading screen",
-            options = com.nuvio.tv.ui.screens.player.LoadingLook.entries.map { SettingsPickerOption(it, it.label, null) },
-            selectedValue = look.value,
-            onOptionSelected = {
-                look.value = it
-                prefs.edit().putString("loading_screen", it.name).apply()
-                visible.value = false
-            },
-            onDismiss = { visible.value = false },
-            width = 440.dp,
-            maxHeight = 420.dp
-        )
-    }
 }
