@@ -143,10 +143,12 @@ private fun StreamSourcesPanelContent(
     modifier: Modifier = Modifier
 ) {
     var filter by remember { mutableStateOf(SourceFormatFilter.ALL) }
+    var quality by remember { mutableStateOf<Int?>(null) }
     var selectedProvider by remember { mutableStateOf<String?>(null) }
     var languageView by remember { mutableStateOf(true) }
     val viewRequesters = remember { List(2) { FocusRequester() } }
     val chipRequesters = remember { List(SourceFormatFilter.values().size) { FocusRequester() } }
+    val qualityRequesters = remember { mutableMapOf<Int?, FocusRequester>() }
     val providerRequesters = remember { mutableMapOf<String, FocusRequester>() }
     val rightRequester = remember { FocusRequester() }
     val lastServerIndex = remember { mutableStateMapOf<String, Int>() }
@@ -188,8 +190,13 @@ private fun StreamSourcesPanelContent(
         built.rows.flatMap { it.languages }.groupingBy { it }.eachCount().entries
             .sortedByDescending { it.value }.map { it.key }
     }
-    val providerGroups = remember(built, filter, currentProvider) {
-        groupSourceRows(built.rows, filter, currentProvider)
+    // "All" plus one chip per quality found. Hidden while there is nothing to choose between.
+    val qualities = remember(built) {
+        presentQualityBuckets(built.rows).takeIf { it.size > 1 }?.let { listOf(null) + it }.orEmpty()
+    }
+    val activeQuality = quality.takeIf { it in qualities }
+    val providerGroups = remember(built, filter, currentProvider, activeQuality) {
+        groupSourceRows(built.rows, filter, currentProvider, quality = activeQuality)
     }
     // Sources that name no language at all leave nothing to group by.
     val showLanguages = languageView && presentLanguages.isNotEmpty()
@@ -212,6 +219,16 @@ private fun StreamSourcesPanelContent(
     val rightTargetIdx = lastServerIndex[activeProvider]?.takeIf { it in activeServers.indices }
         ?: activeServers.indexOfFirst { it.contentKey == currentKey }.takeIf { it >= 0 }
         ?: 0
+    val selectedQualityRequester = if (qualities.isEmpty()) {
+        null
+    } else {
+        qualityRequesters.getOrPut(activeQuality) { FocusRequester() }
+    }
+    val firstGroupTarget: () -> FocusRequester = {
+        providerRequesters[activeProvider]
+            ?.takeIf { providerListState.layoutInfo.visibleItemsInfo.any { it.key == activeProvider } }
+            ?: FocusRequester.Default
+    }
     val focusServers: () -> Unit = {
         if (activeServers.isNotEmpty()) {
             panelScope.coroutineLaunch {
@@ -331,11 +348,7 @@ private fun StreamSourcesPanelContent(
                             label = label,
                             selected = languageView == (i == 0),
                             focusRequester = viewRequesters[i],
-                            downTarget = {
-                                providerRequesters[activeProvider]
-                                    ?.takeIf { providerListState.layoutInfo.visibleItemsInfo.any { it.key == activeProvider } }
-                                    ?: FocusRequester.Default
-                            },
+                            downTarget = { selectedQualityRequester ?: firstGroupTarget() },
                             // Switching views takes a press, so moving past these chips does nothing.
                             selectOnFocus = false,
                             onSelect = { languageView = i == 0 }
@@ -348,11 +361,7 @@ private fun StreamSourcesPanelContent(
                         label = f.label,
                         selected = filter == f,
                         focusRequester = chipRequesters[i],
-                        downTarget = {
-                            providerRequesters[activeProvider]
-                                ?.takeIf { providerListState.layoutInfo.visibleItemsInfo.any { it.key == activeProvider } }
-                                ?: FocusRequester.Default
-                        },
+                        downTarget = { selectedQualityRequester ?: firstGroupTarget() },
                         onSelect = { filter = f }
                     )
                 }
@@ -360,6 +369,32 @@ private fun StreamSourcesPanelContent(
                     onClick = onReload,
                     isLoading = searching
                 )
+            }
+
+            // Quality chips, under the view and format chips.
+            if (qualities.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(bottom = NuvioTheme.spacing.md)
+                ) {
+                    Text(
+                        text = stringResource(R.string.sources_quality),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White.copy(alpha = 0.7f)
+                    )
+                    qualities.forEach { bucket ->
+                        SourceFilterChip(
+                            label = bucket?.let(::qualityBucketShortLabel) ?: SourceFormatFilter.ALL.label,
+                            selected = activeQuality == bucket,
+                            focusRequester = qualityRequesters.getOrPut(bucket) { FocusRequester() },
+                            downTarget = firstGroupTarget,
+                            // Chips select on focus, so going up must land on the format already chosen.
+                            upTarget = chipRequesters[filter.ordinal],
+                            onSelect = { quality = bucket }
+                        )
+                    }
+                }
             }
 
             val emptyMessage: String? = when {
@@ -396,7 +431,7 @@ private fun StreamSourcesPanelContent(
                                 shown = group.name == activeProvider,
                                 focusRequester = req,
                                 // Up: previous provider (default search); only the first goes to the chips.
-                                upRequester = if (provIdx == 0) chipRequesters[filter.ordinal] else null,
+                                upRequester = if (provIdx == 0) selectedQualityRequester ?: chipRequesters[filter.ordinal] else null,
                                 onFocused = { selectedProvider = group.name },
                                 onOpenServers = focusServers
                             )
@@ -446,7 +481,7 @@ private fun StreamSourcesPanelContent(
                                 focusRequester = if (i == rightTargetIdx) rightRequester else null,
                                 leftRequester = providerRequesters[activeProvider],
                                 // Up: previous server (default search); only the first goes to the chips.
-                                upRequester = if (i == 0) chipRequesters[filter.ordinal] else null,
+                                upRequester = if (i == 0) selectedQualityRequester ?: chipRequesters[filter.ordinal] else null,
                                 onFocused = { activeProvider?.let { p -> lastServerIndex[p] = i } },
                                 onClick = { onStreamSelected(row.stream) }
                             )
@@ -503,6 +538,7 @@ private fun SourceFilterChip(
     selected: Boolean,
     focusRequester: FocusRequester,
     downTarget: () -> FocusRequester,
+    upTarget: FocusRequester? = null,
     selectOnFocus: Boolean = true,
     onSelect: () -> Unit
 ) {
@@ -516,7 +552,10 @@ private fun SourceFilterChip(
         onClick = onSelect,
         modifier = Modifier
             .focusRequester(focusRequester)
-            .focusProperties { down = downTarget() }
+            .focusProperties {
+                down = downTarget()
+                if (upTarget != null) up = upTarget
+            }
             .onFocusChanged {
                 focused = it.isFocused
                 // Moving across the chips applies the filter right away.
