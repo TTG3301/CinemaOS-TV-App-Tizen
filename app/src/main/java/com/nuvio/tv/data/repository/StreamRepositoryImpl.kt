@@ -249,7 +249,8 @@ class StreamRepositoryImpl @Inject constructor(
                 emptyList()
             } else {
                 addons.filter { addon ->
-                    addon.supportsStreamResource(type, videoId)
+                    addon.baseUrl.trimEnd('/') != CINEMA_MANIFEST.removeSuffix("/manifest.json") &&
+                        addon.supportsStreamResource(type, videoId)
                 }
             }
 
@@ -268,6 +269,45 @@ class StreamRepositoryImpl @Inject constructor(
             // Accumulate results as they arrive
             val accumulatedResults = mutableListOf<AddonStreams>()
 
+            // Publish the built-in addon before any fallback can win autoplay.
+            if (!continuePluginOnly && CINEMA_MANIFEST.isNotBlank()) {
+                val first = try {
+                    kotlinx.coroutines.withTimeoutOrNull(15_000L) {
+                        val mapped = mappedCinemaId(videoId, nativeScrapers::cinemaMetadata) ?: return@withTimeoutOrNull null
+                        val (resource, id) = cinemaRequest(type, mapped, season, episode, tmdbService::tmdbToImdb)
+                            ?: return@withTimeoutOrNull null
+                        val addon = Addon(
+                            id = "com.cinemaos.stremio", name = "CinemaOS", version = "1.0.0",
+                            description = null, logo = null, baseUrl = CINEMA_MANIFEST.removeSuffix("/manifest.json"),
+                            catalogs = emptyList(), types = emptyList(), resources = emptyList()
+                        )
+                        when (val result = getStreamsFromAddon(addon, resource, id)) {
+                            is NetworkResult.Success -> result.data.filter {
+                                it.isPlayableEntry() && it.getStreamUrl()?.startsWith("http", true) == true
+                            }.let { links ->
+                                val matches = animeReleaseFilter(id, nativeScrapers::cinemaMetadata)
+                                checkedCinemaLinks(links.filter { matches(it.behaviorHints?.filename ?: it.description ?: it.title.orEmpty()) }) { stream ->
+                                    val response = nativeScrapers.checkCinemaLink(
+                                        stream.getStreamUrl() ?: return@checkedCinemaLinks false,
+                                        stream.behaviorHints?.proxyHeaders?.request.orEmpty()
+                                    ) ?: return@checkedCinemaLinks false
+                                    mediaPrefix(response.code, response.body)
+                                }
+                            }
+                            else -> null
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "CinemaOS unavailable")
+                    null
+                }
+                if (!first.isNullOrEmpty()) {
+                    mergePresentedResult(accumulatedResults, AddonStreams(addonName = "CinemaOS", addonLogo = null, streams = first), debridSettings)
+                    emit(NetworkResult.Success(accumulatedResults.toList()))
+                }
+            }
             coroutineScope {
                 // Channel to receive results as they complete
                 val resultChannel = Channel<AddonStreams>(Channel.UNLIMITED)
@@ -844,7 +884,7 @@ class StreamRepositoryImpl @Inject constructor(
         val encodedType = encodePathSegment(type)
         val encodedVideoId = encodePathSegment(videoId)
         val streamUrl = "$basePath/stream/$encodedType/$encodedVideoId.json$baseQuery"
-        Log.d(TAG, "Fetching streams type=$type videoId=$videoId url=$streamUrl")
+        Log.d(TAG, "Fetching streams type=$type videoId=$videoId")
 
         // Display info comes from the installed addon the caller already holds. Calling
         // addonRepository.fetchAddon() here caused an unconditional manifest GET ahead of every
@@ -866,13 +906,13 @@ class StreamRepositoryImpl @Inject constructor(
                         else -> com.nuvio.tv.domain.model.SportsAddon.scrub(stream)
                     }
                 } ?: emptyList()
-                Log.d(TAG, "Streams success addon=$addonName count=${streams.size} url=$streamUrl")
+                Log.d(TAG, "Streams success addon=$addonName count=${streams.size}")
                 NetworkResult.Success(streams)
             }
             is NetworkResult.Error -> {
                 Log.w(
                     TAG,
-                    "Streams failed addon=$addonName code=${result.code} message=${result.message} url=$streamUrl"
+                    "Streams failed addon=$addonName code=${result.code} message=${result.message}"
                 )
                 result
             }

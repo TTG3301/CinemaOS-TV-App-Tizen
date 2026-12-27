@@ -85,7 +85,8 @@ fun LoadingOverlay(
     yearText: String? = null,
     episodeTitle: String? = null,
     isAnimeContent: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    posterUrl: String? = null
 ) {
     var logoLoadFailed by remember(logoUrl) { mutableStateOf(false) }
     val showLogo = !logoUrl.isNullOrBlank() && !logoLoadFailed
@@ -97,6 +98,17 @@ fun LoadingOverlay(
         modifier = modifier
     ) {
         val context = LocalContext.current
+        val look = LoadingLook.read(context.getSharedPreferences("cinema_ui", 0).getString("loading_screen", null))
+        if (minimal && look != LoadingLook.Original) {
+            CinemaLoading(
+                look, backdropUrl, posterUrl, logoUrl, title,
+                listOfNotNull(yearText, seasonEpisodeText, episodeTitle).joinToString(" · "),
+                startingText ?: message ?: if (foundCount > 0) "$foundCount links found" else "Checking sources…",
+                providerChips.map { it.name + (providerCounts[it.name]?.let { n -> " · $n" } ?: " …") },
+                progress
+            )
+            return@AnimatedVisibility
+        }
         val logoAlpha by animateFloatAsState(
             targetValue = 1f,
             animationSpec = tween(durationMillis = 700, delayMillis = 400, easing = LinearEasing),

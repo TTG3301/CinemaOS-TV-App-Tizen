@@ -366,6 +366,7 @@ fun StreamScreen(
             LoadingOverlay(
                 visible = true,
                 backdropUrl = uiState.backdrop ?: uiState.poster,
+                posterUrl = uiState.poster,
                 logoUrl = uiState.logo,
                 title = uiState.title,
                 minimal = true,
