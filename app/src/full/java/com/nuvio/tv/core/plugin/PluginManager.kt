@@ -1332,7 +1332,7 @@ class PluginManager @Inject constructor(
                     try {
                         val scraperId = "$repoId:${plugin.internalName}"
 
-                        val file = externalExtensionLoader.downloadExtension(scraperId, plugin.url)
+                        val file = externalExtensionLoader.downloadExtension(scraperId, plugin.url, plugin.fileHash)
                         if (file == null) {
                             Log.e(TAG, "Failed to download extension: ${plugin.name}")
                             return@withPermit
@@ -1364,6 +1364,8 @@ class PluginManager @Inject constructor(
 
                         newScrapers.add(scraper)
                         Log.d(TAG, "Downloaded DEX extension: ${plugin.name} (${file.length()} bytes)")
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         Log.e(TAG, "Error downloading extension ${plugin.name}: ${e.message}", e)
                     }

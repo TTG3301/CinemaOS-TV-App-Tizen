@@ -2647,6 +2647,8 @@
     <string name="plugin_repo_added_with_providers">Added %1$s with %2$d providers</string>
     <string name="plugin_repo_removed">Repository removed</string>
     <string name="plugin_repo_refreshed">Repository refreshed</string>
+    <string name="plugin_repo_add_warning_title">Add this repository?</string>
+    <string name="plugin_repo_add_warning_message">Its plugins run code inside CinemaOS on this TV. CinemaOS doesn\'t check them, so only add a repository you trust.</string>
     <string name="plugin_repo_delete_confirm_title">Delete repository?</string>
     <string name="plugin_repo_delete_confirm_message">Are you sure you want to delete it?</string>
     <string name="plugin_repo_delete_no">No</string>
