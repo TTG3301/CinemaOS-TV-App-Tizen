@@ -16,6 +16,8 @@ object StreamAutoPlaySelector {
         preferredNames: Set<String> = emptySet()
     ): List<AddonStreams> {
         if (streams.isEmpty()) return streams
+        val (cinema, remaining) = streams.partition { it.addonName == "CinemaOS" }
+        if (cinema.isNotEmpty()) return cinema + orderAddonStreams(remaining, installedOrder, preferredNames)
         if (preferredNames.isNotEmpty()) {
             val (preferred, rest) = streams.partition { it.addonName in preferredNames }
             return preferred + orderAddonStreams(rest, installedOrder)
@@ -135,6 +137,9 @@ object StreamAutoPlaySelector {
             } else {
                 selectedPlugins.isEmpty() || stream.addonName in selectedPlugins
             }
+        }
+        if (mode == StreamAutoPlayMode.FIRST_STREAM && !bingeGroupOnly) {
+            candidateStreams.firstOrNull { it.addonName == "CinemaOS" && isPlayable(it) }?.let { return it }
         }
         // Binge group matching takes priority over mode and source filters — even in MANUAL mode,
         // a persisted binge group should auto-play without showing the picker.
@@ -334,6 +339,7 @@ private fun dropWrongMovieBoxDubs(streams: List<Stream>): List<Stream> {
 private fun autoPlayQualityRank(stream: Stream): Int = DeviceVideoCapabilities.playableHeight(stream)
 
 fun animeProviderRank(addonName: String): Int = when {
+    addonName == "CinemaOS" -> 100
     addonName.contains("Anikoto", true) -> 5
     addonName.contains("AnimeWorld", true) -> 4
     addonName.contains("KickAss", true) -> 3
@@ -345,6 +351,7 @@ fun animeProviderRank(addonName: String): Int = when {
 
 /** Movie/TV provider priority: Movy > HdHub > Wing > MovieBox > 4Movies > LMScript > MoveNerds > Hindmoviez > 4KHDHub > VegaMovies > HDhub4u > Movies4u > MoviesDrive > VidRock > Punkflix > PurStream > NetMovie > 111477 > DesiFlix. */
 fun autoPlayProviderRank(addonName: String): Int = when {
+    addonName == "CinemaOS" -> 100
     addonName.contains("Movy", true) -> 25
     addonName.contains("4KHDHub", true) -> 16
     addonName.contains("HDhub4u", true) -> 14

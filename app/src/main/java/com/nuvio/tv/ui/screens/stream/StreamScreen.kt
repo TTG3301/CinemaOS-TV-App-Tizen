@@ -59,7 +59,6 @@ import coil3.compose.AsyncImage
 import com.nuvio.tv.data.local.PlayerPreference
 import com.nuvio.tv.ui.components.SourceChipStatus
 import com.nuvio.tv.ui.components.P2pConsentDialog
-import com.nuvio.tv.ui.screens.player.LoadingOverlay
 import com.nuvio.tv.ui.theme.NuvioTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -362,31 +361,19 @@ fun StreamScreen(
         )
 
         if (!uiState.autoPlayDecided || showOverlay || forwardToPlayer) {
-            // One LoadingOverlay call site for both phases so the glass loader never restarts.
-            LoadingOverlay(
-                visible = true,
-                backdropUrl = uiState.backdrop ?: uiState.poster,
-                logoUrl = uiState.logo,
+            val starting = uiState.autoPlayStream != null || forwardToPlayer
+            TitleFillLoading(
+                logo = uiState.logo,
                 title = uiState.title,
-                minimal = true,
-                providerChips = uiState.sourceChips,
-                providerCounts = uiState.allStreams.groupingBy { it.addonName }.eachCount(),
-                foundCount = uiState.allStreams.size,
-                startingText = if (uiState.autoPlayDecided) {
-                    uiState.autoPlayStream?.let { st ->
-                        val prov = st.pluginSourceName?.takeIf { it.isNotBlank() } ?: st.addonName
-                        "Starting $prov" + (st.quality?.takeIf { it.isNotBlank() }?.let { " \u00B7 $it" } ?: "")
-                    }
-                } else null,
-                seasonEpisodeText = if (uiState.isEpisode) {
-                    "S%02d \u00B7 E%02d".format(uiState.season, uiState.episode)
-                } else null,
-                yearText = uiState.year,
-                episodeTitle = uiState.episodeName,
-                isAnimeContent = com.nuvio.tv.ui.components.ProviderContentFilter.isAnimeContent(
-                    uiState.contentType, uiState.videoId, uiState.genres
+                detail = listOfNotNull(
+                    if (uiState.isEpisode) "S%02d · E%02d".format(uiState.season, uiState.episode) else uiState.year,
+                    uiState.episodeName
+                ).joinToString(" · "),
+                status = uiState.directAutoPlayMessage ?: androidx.compose.ui.res.stringResource(
+                    if (starting) com.nuvio.tv.R.string.player_loading_preparing
+                    else com.nuvio.tv.R.string.stream_finding_source
                 ),
-                modifier = Modifier.fillMaxSize()
+                starting = starting
             )
         } else {
             // Picking by hand uses the player's Sources panel, so there is one list everywhere.
