@@ -8,7 +8,8 @@ permissions:
 
 concurrency:
   group: build-apk-${{ github.ref }}
-  cancel-in-progress: true
+  # A cancelled run can leave a half-made release behind.
+  cancel-in-progress: false
 
 jobs:
   build:
