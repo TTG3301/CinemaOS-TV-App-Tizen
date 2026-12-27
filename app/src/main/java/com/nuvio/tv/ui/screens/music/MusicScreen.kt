@@ -202,144 +202,150 @@ fun MusicScreen() {
     }
 
     val horizontal = 48.dp
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 32.dp, bottom = 64.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        item(key = "header") {
-            Column(Modifier.padding(horizontal = horizontal)) {
-                Text(
-                    text = stringResource(R.string.music_title),
-                    style = NuvioTheme.textStyles.sectionTitle,
-                    color = NuvioTheme.colors.TextPrimary,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.height(12.dp))
-                NuvioTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = stringResource(R.string.music_search_hint),
-                    modifier = Modifier.width(640.dp),
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.music_in_screen_note),
-                    color = NuvioTheme.colors.TextSecondary,
-                    fontSize = 13.sp,
-                )
-            }
-        }
+    Column(Modifier.fillMaxSize()) {
+        // The player stays above the list: YouTube's player must be visible while it plays, and a list
+        // drops what scrolls out of view, which would stop the song.
         if (playback.current != null) {
-            item(key = "now-playing") { NowPlaying(playback, Modifier.padding(horizontal = horizontal)) }
-            val upcoming = playback.queue.drop(playback.index + 1).take(20)
-            if (upcoming.isNotEmpty() && openPage == null && submitted.isBlank()) {
-                item(key = "up-next") {
-                    CardShelf(
-                        title = stringResource(R.string.music_up_next),
-                        items = upcoming,
-                        horizontal = horizontal,
-                        onClick = { item -> MusicPlayer.playAt(playback.queue.indexOfFirst { it.key == item.key }) },
+            NowPlaying(playback, Modifier.padding(start = horizontal, end = horizontal, top = 32.dp))
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(top = if (playback.current != null) 20.dp else 32.dp, bottom = 64.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            item(key = "header") {
+                Column(Modifier.padding(horizontal = horizontal)) {
+                    Text(
+                        text = stringResource(R.string.music_title),
+                        style = NuvioTheme.textStyles.sectionTitle,
+                        color = NuvioTheme.colors.TextPrimary,
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    NuvioTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = stringResource(R.string.music_search_hint),
+                        modifier = Modifier.width(640.dp),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.music_in_screen_note),
+                        color = NuvioTheme.colors.TextSecondary,
+                        fontSize = 13.sp,
                     )
                 }
             }
-        }
-        val activeMood = selectedMood
-        if (openPage == null && submitted.isBlank() && activeMood == null && moodChips.isNotEmpty()) {
-            item(key = "mood-chips") { MoodChipsRow(moodChips, horizontal) { selectedMood = it } }
-        }
-        val activeDiscovery = discovery
-        if (query.isNotBlank() && pastedId == null && suggestions.isNotEmpty()) {
-            item(key = "suggestions") {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = horizontal),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(suggestions.take(6)) { suggestion ->
-                        Button(onClick = { query = suggestion; submitted = suggestion }) { Text(suggestion) }
+            if (playback.current != null) {
+                val upcoming = playback.queue.drop(playback.index + 1).take(20)
+                if (upcoming.isNotEmpty() && openPage == null && submitted.isBlank()) {
+                    item(key = "up-next") {
+                        CardShelf(
+                            title = stringResource(R.string.music_up_next),
+                            items = upcoming,
+                            horizontal = horizontal,
+                            onClick = { item -> MusicPlayer.playAt(playback.queue.indexOfFirst { it.key == item.key }) },
+                        )
                     }
                 }
             }
-        }
-        if (openPage == null && query.isBlank() && activeMood == null && activeDiscovery == null) {
-            item(key = "discovery") {
-                Row(Modifier.padding(horizontal = horizontal), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Discovery.entries.forEach { section ->
-                        Button(onClick = { discovery = section }) { Text(stringResource(section.label)) }
-                    }
-                }
+            val activeMood = selectedMood
+            if (openPage == null && submitted.isBlank() && activeMood == null && moodChips.isNotEmpty()) {
+                item(key = "mood-chips") { MoodChipsRow(moodChips, horizontal) { selectedMood = it } }
             }
-        }
-        when {
-            pastedId != null -> item(key = "paste") {
-                Button(
-                    modifier = Modifier.padding(horizontal = horizontal),
-                    onClick = { MusicPlayer.startRadio(MusicItem(id = pastedId, title = query.trim())) },
-                ) { Text(stringResource(R.string.music_paste_play)) }
-            }
-            openPage != null -> pageContent(openPage, pageData, horizontal, openItem) { pageReload++ }
-            submitted.isNotBlank() -> {
-                item(key = "search-types") {
+            val activeDiscovery = discovery
+            if (query.isNotBlank() && pastedId == null && suggestions.isNotEmpty()) {
+                item(key = "suggestions") {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = horizontal),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(MusicSearchType.entries) { type ->
-                            Button(onClick = { searchType = type }) {
-                                Text(
-                                    stringResource(type.label()),
-                                    fontWeight = if (searchType == type) FontWeight.Bold else FontWeight.Normal,
-                                )
-                            }
-                        }
-                    }
-                }
-                shelvesContent(results, R.string.music_search_failed, horizontal, true, openItem) { searchReload++ }
-            }
-            activeMood != null -> {
-                item(key = "mood-header") {
-                    Text(
-                        activeMood.title,
-                        style = NuvioTheme.textStyles.sectionTitle,
-                        color = NuvioTheme.colors.TextPrimary,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = horizontal),
-                    )
-                }
-                shelvesContent(moodShelves, R.string.music_home_failed, horizontal, true, openItem) { moodReload++ }
-            }
-            activeDiscovery == Discovery.Moods -> when (val data = groups) {
-                Load.Loading -> item(key = "moods-loading") {
-                    Text("…", modifier = Modifier.padding(horizontal = horizontal))
-                }
-                Load.Failed -> item(key = "moods-failed") {
-                    RetryBlock(stringResource(R.string.music_home_failed), horizontal) { discoveryReload++ }
-                }
-                is Load.Ready -> data.value.forEachIndexed { index, group ->
-                    item(key = "moods-$index") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (group.title.isNotBlank()) {
-                                Text(group.title, modifier = Modifier.padding(horizontal = horizontal))
-                            }
-                            MoodChipsRow(group.moods, horizontal) { selectedMood = it }
+                        items(suggestions.take(6)) { suggestion ->
+                            Button(onClick = { query = suggestion; submitted = suggestion }) { Text(suggestion) }
                         }
                     }
                 }
             }
-            activeDiscovery != null -> {
-                item(key = "discovery-title") {
-                    Text(
-                        stringResource(activeDiscovery.label),
-                        style = NuvioTheme.textStyles.sectionTitle,
-                        color = NuvioTheme.colors.TextPrimary,
-                        modifier = Modifier.padding(horizontal = horizontal),
-                    )
+            if (openPage == null && query.isBlank() && activeMood == null && activeDiscovery == null) {
+                item(key = "discovery") {
+                    Row(Modifier.padding(horizontal = horizontal), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Discovery.entries.forEach { section ->
+                            Button(onClick = { discovery = section }) { Text(stringResource(section.label)) }
+                        }
+                    }
                 }
-                shelvesContent(discoveryShelves, R.string.music_home_failed, horizontal, true, openItem) { discoveryReload++ }
             }
-            else -> shelvesContent(home, R.string.music_home_failed, horizontal, false, openItem) { homeReload++ }
+            when {
+                pastedId != null -> item(key = "paste") {
+                    Button(
+                        modifier = Modifier.padding(horizontal = horizontal),
+                        onClick = { MusicPlayer.startRadio(MusicItem(id = pastedId, title = query.trim())) },
+                    ) { Text(stringResource(R.string.music_paste_play)) }
+                }
+                openPage != null -> pageContent(openPage, pageData, horizontal, openItem) { pageReload++ }
+                submitted.isNotBlank() -> {
+                    item(key = "search-types") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = horizontal),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(MusicSearchType.entries) { type ->
+                                Button(onClick = { searchType = type }) {
+                                    Text(
+                                        stringResource(type.label()),
+                                        fontWeight = if (searchType == type) FontWeight.Bold else FontWeight.Normal,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    shelvesContent(results, R.string.music_search_failed, horizontal, true, openItem) { searchReload++ }
+                }
+                activeMood != null -> {
+                    item(key = "mood-header") {
+                        Text(
+                            activeMood.title,
+                            style = NuvioTheme.textStyles.sectionTitle,
+                            color = NuvioTheme.colors.TextPrimary,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = horizontal),
+                        )
+                    }
+                    shelvesContent(moodShelves, R.string.music_home_failed, horizontal, true, openItem) { moodReload++ }
+                }
+                activeDiscovery == Discovery.Moods -> when (val data = groups) {
+                    Load.Loading -> item(key = "moods-loading") {
+                        Text("…", modifier = Modifier.padding(horizontal = horizontal))
+                    }
+                    Load.Failed -> item(key = "moods-failed") {
+                        RetryBlock(stringResource(R.string.music_home_failed), horizontal) { discoveryReload++ }
+                    }
+                    is Load.Ready -> data.value.forEachIndexed { index, group ->
+                        item(key = "moods-$index") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (group.title.isNotBlank()) {
+                                    Text(group.title, modifier = Modifier.padding(horizontal = horizontal))
+                                }
+                                MoodChipsRow(group.moods, horizontal) { selectedMood = it }
+                            }
+                        }
+                    }
+                }
+                activeDiscovery != null -> {
+                    item(key = "discovery-title") {
+                        Text(
+                            stringResource(activeDiscovery.label),
+                            style = NuvioTheme.textStyles.sectionTitle,
+                            color = NuvioTheme.colors.TextPrimary,
+                            modifier = Modifier.padding(horizontal = horizontal),
+                        )
+                    }
+                    shelvesContent(discoveryShelves, R.string.music_home_failed, horizontal, true, openItem) { discoveryReload++ }
+                }
+                else -> shelvesContent(home, R.string.music_home_failed, horizontal, false, openItem) { homeReload++ }
+            }
         }
     }
 }
