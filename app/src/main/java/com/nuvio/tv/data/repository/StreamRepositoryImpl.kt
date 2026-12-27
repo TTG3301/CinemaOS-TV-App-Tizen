@@ -269,9 +269,9 @@ class StreamRepositoryImpl @Inject constructor(
             // Accumulate results as they arrive
             val accumulatedResults = mutableListOf<AddonStreams>()
 
-            // Publish the built-in addon before any fallback can win autoplay.
-            if (!continuePluginOnly && CINEMA_MANIFEST.isNotBlank()) {
-                val first = try {
+            // Start CinemaOS first. All other providers can work during its network and media checks.
+            suspend fun cinemaStreams(): List<Stream>? =
+                try {
                     kotlinx.coroutines.withTimeoutOrNull(15_000L) {
                         val mapped = mappedCinemaId(videoId, nativeScrapers::cinemaMetadata) ?: return@withTimeoutOrNull null
                         val (resource, id) = cinemaRequest(type, mapped, season, episode, tmdbService::tmdbToImdb)
@@ -303,17 +303,16 @@ class StreamRepositoryImpl @Inject constructor(
                     Log.w(TAG, "CinemaOS unavailable")
                     null
                 }
-                if (!first.isNullOrEmpty()) {
-                    mergePresentedResult(accumulatedResults, AddonStreams(addonName = "CinemaOS", addonLogo = null, streams = first), debridSettings)
-                    emit(NetworkResult.Success(accumulatedResults.toList()))
-                }
-            }
             coroutineScope {
                 // Channel to receive results as they complete
                 val resultChannel = Channel<AddonStreams>(Channel.UNLIMITED)
                 
+                val cinema = if (!continuePluginOnly && CINEMA_MANIFEST.isNotBlank()) {
+                    async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { cinemaStreams() }
+                } else null
+
                 // Track number of pending jobs
-                val totalJobs = streamAddons.size + 1 + serverSources.size + (if (runNativeScrapers) 1 else 0)
+                val totalJobs = streamAddons.size + 1 + serverSources.size + (if (runNativeScrapers) 1 else 0) + (if (cinema != null) 1 else 0)
                 val completedJobs = java.util.concurrent.atomic.AtomicInteger(0)
 
                 // Launch addon jobs
@@ -502,6 +501,28 @@ class StreamRepositoryImpl @Inject constructor(
                             if (completedJobs.incrementAndGet() >= totalJobs) {
                                 resultChannel.close()
                             }
+                        }
+                    }
+                }
+
+                // Give verified links a short head start, without holding the panel for a slow host.
+                if (cinema != null) {
+                    val ready = kotlinx.coroutines.withTimeoutOrNull(3_000L) { cinema.await().orEmpty() }
+                    if (!ready.isNullOrEmpty()) {
+                        val group = AddonStreams(addonName = "CinemaOS", addonLogo = null, streams = ready)
+                        mergePresentedResult(accumulatedResults, group, debridSettings)
+                        emit(NetworkResult.Success(accumulatedResults.toList()))
+                    }
+                    launch {
+                        try {
+                            if (ready == null) {
+                                val late = cinema.await()
+                                if (!late.isNullOrEmpty()) {
+                                    resultChannel.send(AddonStreams(addonName = "CinemaOS", addonLogo = null, streams = late))
+                                }
+                            }
+                        } finally {
+                            if (completedJobs.incrementAndGet() >= totalJobs) resultChannel.close()
                         }
                     }
                 }
