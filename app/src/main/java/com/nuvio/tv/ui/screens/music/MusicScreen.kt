@@ -577,7 +577,7 @@ private fun CardShelf(
             contentPadding = PaddingValues(horizontal = horizontal, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            items(items, key = { it.key }) { item ->
+            itemsIndexed(items, key = { i, it -> "$i:${it.key}" }) { _, item ->
                 Card(
                     onClick = { onClick(item) },
                     modifier = Modifier.width(180.dp),
