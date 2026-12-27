@@ -112,6 +112,7 @@ internal fun SubtitleSelectionOverlay(
     onAddonSubtitleSelected: (Subtitle) -> Unit,
     onDisableSubtitles: () -> Unit,
     onEvent: (PlayerEvent) -> Unit,
+    onImportFile: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -490,6 +491,7 @@ internal fun SubtitleSelectionOverlay(
                     onToggleAlwaysShow = { onEvent(PlayerEvent.OnToggleAlwaysShowSubtitles) },
                     secondarySubtitleLanguage = subtitleStyle.secondaryPreferredLanguage,
                     onCycleSecondarySubtitle = { onEvent(PlayerEvent.OnCycleSecondarySubtitle) },
+                    onImportFile = onImportFile,
                     selectedLanguageKey = selectedLanguageKey,
                     listState = languageListState,
                     itemFocusRequesters = languageItemRequesters,
@@ -659,6 +661,7 @@ private fun SubtitleLanguageRail(
     onToggleAlwaysShow: () -> Unit,
     secondarySubtitleLanguage: String?,
     onCycleSecondarySubtitle: () -> Unit,
+    onImportFile: () -> Unit,
     selectedLanguageKey: String,
     listState: LazyListState,
     itemFocusRequesters: Map<String, FocusRequester>,
@@ -708,6 +711,20 @@ private fun SubtitleLanguageRail(
                     focusRequester = itemFocusRequesters[item.key],
                     onMoveRight = onMoveRight,
                     onFocused = { onLanguageFocused(item.key) }
+                )
+            }
+            item(key = "__import_file__") {
+                SubtitleLanguageCard(
+                    item = SubtitleLanguageRailItem(
+                        key = "__import_file__",
+                        label = stringResource(R.string.subtitle_import_file),
+                        count = 0
+                    ),
+                    isSelected = false,
+                    onClick = onImportFile,
+                    focusRequester = null,
+                    onMoveRight = null,
+                    onFocused = {}
                 )
             }
             item(key = "__always_show__") {

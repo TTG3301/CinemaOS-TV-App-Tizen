@@ -233,6 +233,9 @@ class PlayerViewModel @Inject constructor(
         scope = viewModelScope
     )
 
+    internal val importedSubtitleItemId: String
+        get() = controller.importedSubtitleItemId
+
     val uiState: StateFlow<PlayerUiState>
         get() = controller.uiState
 

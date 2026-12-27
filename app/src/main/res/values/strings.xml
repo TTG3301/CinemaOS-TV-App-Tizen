@@ -983,6 +983,9 @@
     <string name="sub_font_default">Default</string>
     <string name="sub_font_serif">Serif</string>
     <string name="sub_font_mono">Monospace</string>
+    <string name="subtitle_import_file">Add a file from your phone</string>
+    <string name="subtitle_import_source">Your file</string>
+    <string name="subtitle_import_qr">Scan with your phone to add a subtitle file for this title</string>
     <string name="sub_font_import">Import from Phone</string>
     <string name="sub_font_import_desc">Add a .ttf or .otf font up to 10 MB. Imported fonts stay on this TV.</string>
     <string name="sub_font_import_qr">Scan with your phone to add a .ttf or .otf font</string>
@@ -1321,6 +1324,10 @@
     <string name="web_custom_poster_none">No pattern set</string>
     <string name="web_custom_poster_loading">Loading…</string>
     <string name="web_custom_poster_placeholders_info">Placeholders: {id} passes all content IDs. {imdb_id}, {tmdb_id}, {tvdb_id}, {kitsu_id} target a single ID type - if unavailable, the original poster is kept. {imdb_id|tmdb_id|kitsu_id} declares supported ID types - the matching one is used, or the original poster is kept. Add ? to make a placeholder optional, resolving to empty instead of skipping: {imdb_id?}. Other placeholders: {id_type}, {typed_id}, {type}, {shape}.</string>
+    <string name="web_subtitle_file_title">Subtitle File</string>
+    <string name="web_subtitle_file_subtitle">Choose an .srt, .vtt, .ass or .zip subtitle for what is playing on your TV.</string>
+    <string name="web_subtitle_file_choose">Choose Subtitle File</string>
+    <string name="web_subtitle_file_error">Could not read that file. Choose an .srt, .vtt, .ass or .zip subtitle under 5 MB.</string>
     <string name="web_subtitle_font_title">Subtitle Fonts</string>
     <string name="web_subtitle_font_subtitle">Choose a .ttf or .otf file to use it for subtitles on your TV.</string>
     <string name="web_subtitle_font_choose">Choose Font File</string>

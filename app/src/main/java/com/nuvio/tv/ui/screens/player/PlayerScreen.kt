@@ -2102,6 +2102,9 @@ fun PlayerScreen(
                 .then(playerControlsDim)
         )
 
+        val subtitleImportViewModel: SubtitleImportViewModel = hiltViewModel()
+        SubtitleImportHost(subtitleImportViewModel) { viewModel.onEvent(PlayerEvent.OnSubtitleImported(it)) }
+
         SubtitleSelectionOverlay(
             visible = uiState.showSubtitleOverlay,
             internalTracks = uiState.serverSubtitleTracks.ifEmpty { uiState.subtitleTracks },
@@ -2123,6 +2126,7 @@ fun PlayerScreen(
             onAddonSubtitleSelected = { viewModel.onEvent(PlayerEvent.OnSelectAddonSubtitle(it)) },
             onDisableSubtitles = { viewModel.onEvent(PlayerEvent.OnDisableSubtitles) },
             onEvent = { viewModel.onEvent(it) },
+            onImportFile = { subtitleImportViewModel.start(viewModel.importedSubtitleItemId) },
             onDismiss = { viewModel.onEvent(PlayerEvent.OnDismissTransientOverlay) },
             modifier = Modifier
                 .fillMaxSize()

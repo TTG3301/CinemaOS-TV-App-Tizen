@@ -1797,6 +1797,15 @@ fun PlayerRuntimeController.onEvent(
                 )
             }
         }
+        is PlayerEvent.OnSubtitleImported -> {
+            autoSubtitleSelected = true
+            rememberAddonSubtitleSelection(event.subtitle)
+            _uiState.update {
+                it.copy(addonSubtitles = filterToVisibleAddonSubtitles(it.addonSubtitles), showSubtitleOverlay = false)
+            }
+            selectAddonSubtitle(event.subtitle)
+            if (hasBurnedInServerSubtitle) clearServerSubtitle()
+        }
         is PlayerEvent.OnSetSleepTimer -> {
             sleepTimerJob?.cancel()
             sleepTimerJob = if (event.minutes <= 0) null else scope.launch {

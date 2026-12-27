@@ -1,6 +1,8 @@
 package com.nuvio.tv.ui.screens.player
 
 import android.util.Log
+import com.nuvio.tv.core.player.ImportedSubtitles
+import com.nuvio.tv.core.util.withAppLocale
 import com.nuvio.tv.core.player.OpenSubtitlesHasher
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -189,10 +191,11 @@ internal fun PlayerRuntimeController.fetchAddonSubtitles() {
 }
 
 private fun PlayerRuntimeController.publishStreamSidecarSubtitlesWithoutAddonFetch() {
-    if (streamSubtitles.isEmpty()) return
+    val subtitles = filterToVisibleAddonSubtitles(streamSubtitles)
+    if (subtitles.isEmpty()) return
     _uiState.update {
         it.copy(
-            addonSubtitles = filterToVisibleAddonSubtitles(streamSubtitles),
+            addonSubtitles = subtitles,
             isLoadingAddonSubtitles = false,
             addonSubtitlesError = null
         )
@@ -237,7 +240,23 @@ internal fun PlayerRuntimeController.withStreamSidecarSubtitles(addonSubtitles: 
     )
 }
 
+/** The movie or episode a subtitle file is imported for, so the next episode doesn't start with it. */
+internal val PlayerRuntimeController.importedSubtitleItemId: String
+    get() = "${currentVideoId ?: contentId}|${currentSeason ?: -1}|${currentEpisode ?: -1}"
+
+private fun PlayerRuntimeController.importedSubtitles(): List<Subtitle> =
+    ImportedSubtitles.get(context).forItem(
+        itemId = importedSubtitleItemId,
+        sourceName = context.withAppLocale().getString(com.nuvio.tv.R.string.subtitle_import_source)
+    )
+
+/** The files the user imported for this title, then the subtitles left by the language filter. */
 internal fun PlayerRuntimeController.filterToVisibleAddonSubtitles(
+    subtitles: List<Subtitle>
+): List<Subtitle> = importedSubtitles() +
+    filterByPreferredSubtitleLanguages(subtitles.filterNot(ImportedSubtitles::isImported))
+
+private fun PlayerRuntimeController.filterByPreferredSubtitleLanguages(
     subtitles: List<Subtitle>
 ): List<Subtitle> {
     val style = _uiState.value.subtitleStyle
