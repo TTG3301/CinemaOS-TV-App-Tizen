@@ -2023,8 +2023,11 @@ fun PlayerRuntimeController.onEvent(
         }
         is PlayerEvent.OnSourceStreamSelected -> {
             // Manual pick of a source in a different language: remember it for the next title.
-            com.nuvio.tv.core.player.StreamLanguage.of(event.stream).takeIf { it.hasLanguage }?.primary
-                ?.let { rememberPreferredAudioLanguage(it) }
+            com.nuvio.tv.core.player.StreamLanguage.of(event.stream).takeIf { it.hasLanguage }?.let { audio ->
+                rememberPreferredAudioLanguage(audio.primary)
+                // A link that names several languages does not say which one was wanted.
+                rememberPreferredTrackLanguage(audio.languages.singleOrNull())
+            }
             // A new pick ends any fallback in progress and starts over from the picked source.
             sourceFallbackJob?.cancel()
             manualPickPending = true

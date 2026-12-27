@@ -354,6 +354,8 @@ data class PlayerSettings(
     val persistAudioAmplification: Boolean = false,
     val rememberAudioDelayPerDevice: Boolean = true,
     val preferredAudioLanguage: String = AudioLanguageOption.DEVICE,
+    /** On: the audio language picked while watching becomes the preferred one. Off: it stays fixed. */
+    val rememberPickedAudioLanguage: Boolean = true,
     val secondaryPreferredAudioLanguage: String? = null,
     val loadingOverlayEnabled: Boolean = true,
     val showPlayerLoadingStatus: Boolean = true,
@@ -712,6 +714,7 @@ class PlayerSettingsDataStore @Inject constructor(
     private val centerMixLevelDbKey = intPreferencesKey("center_mix_level_db")
     private val persistAudioAmplificationKey = booleanPreferencesKey("persist_audio_amplification")
     private val rememberAudioDelayPerDeviceKey = booleanPreferencesKey("remember_audio_delay_per_device")
+    private val rememberPickedAudioLanguageKey = booleanPreferencesKey("remember_picked_audio_language")
     private val preferredAudioLanguageKey = stringPreferencesKey("preferred_audio_language")
     private val secondaryPreferredAudioLanguageKey = stringPreferencesKey("secondary_preferred_audio_language")
     private val loadingOverlayEnabledKey = booleanPreferencesKey("loading_overlay_enabled")
@@ -1130,6 +1133,7 @@ class PlayerSettingsDataStore @Inject constructor(
                 ),
                 persistAudioAmplification = prefs[persistAudioAmplificationKey] ?: false,
                 rememberAudioDelayPerDevice = prefs[rememberAudioDelayPerDeviceKey] ?: true,
+                rememberPickedAudioLanguage = prefs[rememberPickedAudioLanguageKey] ?: true,
                 preferredAudioLanguage = normalizeSelectableLanguageCode(
                     prefs[preferredAudioLanguageKey] ?: AudioLanguageOption.DEVICE
                 ),
@@ -1477,6 +1481,12 @@ class PlayerSettingsDataStore @Inject constructor(
     suspend fun setRememberAudioDelayPerDevice(enabled: Boolean) {
         store().edit { prefs ->
             prefs[rememberAudioDelayPerDeviceKey] = enabled
+        }
+    }
+
+    suspend fun setRememberPickedAudioLanguage(enabled: Boolean) {
+        store().edit { prefs ->
+            prefs[rememberPickedAudioLanguageKey] = enabled
         }
     }
 
