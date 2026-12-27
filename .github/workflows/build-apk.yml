@@ -124,6 +124,9 @@ jobs:
             --tests '*WatchProgressMetadataRetryTest' \
             --tests '*WatchProgressRepositoryProfileIsolationTest' \
             --tests '*WatchProgressRepositoryProviderMarksTest' \
+            --tests '*MusicQueueTest' \
+            --tests '*TrackingSourcePendingMarksTest' \
+            --tests '*WatchedItemsPendingProviderMarksTest' \
             --max-workers=2 --stacktrace
 
       # release build: package com.cinemaos.app, so it installs as an update over the old CinemaOS app
