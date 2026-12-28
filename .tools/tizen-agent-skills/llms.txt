@@ -1,0 +1,47 @@
+# tizen-agent-skills
+
+> Samsung's open-source collection of Tizen development skills and plugins for AI coding agents. Each plugin covers one area of Tizen platform development and is installed on its own. Apache-2.0. Repository: https://github.com/Samsung/tizen-agent-skills
+
+Each top-level directory of the repository is one independently versioned plugin. The first plugin, tizen-sdk-skills (36 skills, 30 agents, a standalone `tizen-sdk` CLI with 38 commands and a VS Code extension), lets an AI assistant install the Tizen SDK, create and build Tizen Web (.wgt), Native (.tpk), .NET, RPK and RPM packages, run Tizen and Samsung TV emulators, manage devices over sdb, sign packages with Tizen certificates, debug remotely with GDB / netcoredbg / Chrome DevTools (CDP), analyse dlog output, run Playwright tests and build and run DALi apps in a desktop window. More Tizen-related plugins will be added.
+
+## Plugins
+
+- [tizen-sdk-skills README](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/README.md): One-page summary of the architecture, development flow, setup per host, DALi desktop development, troubleshooting and key locations ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/README.ko.md))
+- [tizen-sdk-skills full README](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/README_FULL.md): Full documentation — quick start for every host, the commands, architecture, troubleshooting and development ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/README_FULL.ko.md))
+- [Skills reference](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/SKILLS_REFERENCE.en.md): Every skill with its trigger phrases, inputs and outputs
+- [All-in-one guide](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/TIZEN_SDK_SKILLS_ALL_IN_ONE.en.md): Single-document description of the whole plugin
+- [Skills to commands mapping](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/SKILLS_COMMANDS_MAPPING.en.md): How each `tizen-*` skill maps to a `tizen-sdk` CLI command
+- [tizen-sdk standalone CLI](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/tizen-cli/README.md): Run every command from a terminal or CI without an AI host
+- [Tizen AI Extension for VS Code](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/vscode/README.md): Installs and syncs the plugin for Claude Code, Cline and Codex CLI from inside VS Code
+- [VS Code Command Palette guide](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/vscode/docs/command-palette-guide.md): Each Tizen AI Command Palette command — what it asks, its options and its result ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/vscode/docs/command-palette-guide.ko.md))
+- [tizen-action-skills README](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-action-skills/README.md): Implementing Tizen Action Framework providers — quick start, requirements and layout ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-action-skills/README.ko.md))
+- [tizen-action-skill README](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-action-skills/common/skills/tizen-action-skill/README.md): Bundled scripts, the provider workflow and commonly missed rules
+
+## Installation
+
+- [Quick start](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/README_FULL.md#quick-start): Clone the repository and run the setup script for Claude Code, Cline, Codex CLI or Gemini CLI, or install the VS Code extension
+- [Harness setup details](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/deployment/HARNESS_SETUP.en.md): What each host installs and where
+- [Development environments](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/DEVELOPMENT_ENVIRONMENTS.en.md): The six app development environments (DotNET, Web, Native, TV, GBS/Platform, DALi desktop) compared, with what each sets up, where apps run and which to choose ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/DEVELOPMENT_ENVIRONMENTS.md))
+- [DALi desktop development guide](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/dali-desktop/dali-desktop-guide.en.md): Building DALi3 on macOS, Ubuntu or Windows, running DALi apps in a desktop window and debugging them with CodeLLDB or lldb ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/dali-desktop/dali-desktop-guide.md))
+- [DALi desktop app UI test guide](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/dali-desktop/dali-desktop-uitest-guide.en.md): Writing and running UI test scripts (`click`, `expect`, `wait`) for DALi desktop apps, reading failures, screenshots and crash or hang reports ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/dali-desktop/dali-desktop-uitest-guide.md))
+- [DALi3 API lookup guide](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/dali-desktop/dali-desktop-api-guide.en.md): Checking a DALi3 class, function, constant or enum value in the installed headers before writing code with `api --query`, reading deleted and missing APIs and their suggestions ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/dali-desktop/dali-desktop-api-guide.md))
+- [DALi layers and the Tizen API](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/dali-desktop/dali-desktop-architecture.en.md): How dali-core, dali-adaptor and dali-ui are layered, where the Tizen API is used (dali-adaptor only), how `package` rebuilds an app for Tizen, and when app developers need the Tizen API ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/dali-desktop/dali-desktop-architecture.md))
+- [DALi desktop nightly CI and pinned commits](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/dali-desktop/dali-desktop-nightly-ci.en.md): How the nightly CI builds and tests the newest DALi every day, how maintainers move `DALI_PINS` at release time with `bump-dali-pins.js`, and the `pin_drift` warning for an outdated workspace ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/dali-desktop/dali-desktop-nightly-ci.md))
+- [Platform GBS build guide](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/platform-gbs-build.en.md): Building Platform projects into RPMs with GBS, the `.gbs.conf` profiles for Tizen 10.0 and the snapshot, and GBS on macOS through the `tizen-gbs-env` Ubuntu container ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/platform-gbs-build.md))
+- [GBS on macOS guide](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/platform-gbs-macos-guide.en.md): Setting up the `tizen-gbs-env` Colima VM and Ubuntu container step by step, building Platform projects into RPMs on a Mac, measured times, troubleshooting and removal ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/platform-gbs-macos-guide.md))
+- [WSL emulator guide](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/wsl/WSL_EMULATOR_GUIDE.en.md): Running the Tizen emulator under WSL
+- [Emulator Control Panel guide](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/emulator/ecp-guide.en.md): Discover ECP controls and manage a running emulator ([Korean](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/emulator/ecp-guide.ko.md))
+
+## Optional
+
+- [Repository README](https://github.com/Samsung/tizen-agent-skills/blob/main/README.md): Hub page listing every plugin
+- [Repository README (Korean)](https://github.com/Samsung/tizen-agent-skills/blob/main/README.ko.md)
+- [AGENTS.md](https://github.com/Samsung/tizen-agent-skills/blob/main/AGENTS.md): Essential rules for AI coding agents working in this repository
+- [Review skill](https://github.com/Samsung/tizen-agent-skills/blob/main/.claude/skills/tizen-sdk-skills-review/SKILL.md): How an agent reviews a tizen-sdk-skills pull request and posts the review comment
+- [Codex review skill](https://github.com/Samsung/tizen-agent-skills/blob/main/.agents/skills/tizen-sdk-skills-review/SKILL.md): Codex entrypoint that points to the canonical review skill
+- [Cline review skill](https://github.com/Samsung/tizen-agent-skills/blob/main/.cline/skills/tizen-sdk-skills-review/SKILL.md): Cline entrypoint that points to the canonical review skill
+- [Documentation index](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/docs/README.en.md): Full list of guides (certificate, debug, emulator, platform, TV setup)
+- [Usage scenarios](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/usage/usage.en.md): End-to-end walkthroughs
+- [Changelog](https://github.com/Samsung/tizen-agent-skills/blob/main/tizen-sdk-skills/CHANGELOG.md)
+- [Contributing](https://github.com/Samsung/tizen-agent-skills/blob/main/CONTRIBUTING.md): Repository rules and how to add a new plugin
+- [Releases](https://github.com/Samsung/tizen-agent-skills/releases): `tizen-sdk-vX.Y.Z.zip` (CLI bundle) and `tizen-ai-extension-vX.Y.Z.vsix`

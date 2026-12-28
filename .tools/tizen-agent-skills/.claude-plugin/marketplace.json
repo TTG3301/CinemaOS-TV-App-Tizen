@@ -1,0 +1,93 @@
+{
+  "name": "tizen-platform",
+  "owner": {
+    "name": "Samsung Electronics",
+    "url": "https://github.com/Samsung"
+  },
+  "description": "Tizen development skills and plugins for AI coding agents — install the Tizen SDK, create, build, debug and test Tizen Web, Native, .NET, RPK, RPM and Samsung TV apps from Claude Code.",
+  "version": "1.16.0",
+  "metadata": {
+    "description": "Catalog of the plugins in github.com/Samsung/tizen-agent-skills. Each plugin is versioned independently; the catalog version follows the tizen-sdk-skills plugin version.",
+    "version": "1.16.0"
+  },
+  "plugins": [
+    {
+      "name": "tizen-sdk-skills",
+      "displayName": "Tizen SDK Skills",
+      "source": "./tizen-sdk-skills/common",
+      "description": "Automate the Tizen SDK end to end for AI coding agents: install the SDK and TV extension, create and build Tizen Web (.wgt), Native (.tpk), .NET, RPK and RPM packages, run emulators and devices over sdb, manage certificates, debug remotely with GDB / netcoredbg / CDP, analyse dlog and run Playwright tests.",
+      "version": "1.16.0",
+      "author": {
+        "name": "Samsung Electronics"
+      },
+      "homepage": "https://github.com/Samsung/tizen-agent-skills/tree/main/tizen-sdk-skills",
+      "repository": "https://github.com/Samsung/tizen-agent-skills",
+      "license": "Apache-2.0",
+      "category": "Productivity",
+      "keywords": [
+        "tizen",
+        "tizen-sdk",
+        "samsung",
+        "samsung-tv",
+        "smart-tv",
+        "tv-app",
+        "web-app",
+        "wgt",
+        "native-app",
+        "tpk",
+        "rpk",
+        "rpm",
+        "dotnet",
+        "nui",
+        "emulator",
+        "sdb",
+        "gdb",
+        "netcoredbg",
+        "cdp",
+        "playwright",
+        "certificate",
+        "claude-code",
+        "cline",
+        "codex",
+        "gemini",
+        "vscode",
+        "agent-skills",
+        "ai-agent",
+        "automation",
+        "debug"
+      ]
+    },
+    {
+      "name": "tizen-action-skills",
+      "displayName": "Tizen Action Skills",
+      "source": "./tizen-action-skills/common",
+      "description": "Build, register and troubleshoot Tizen Action Framework providers for AI coding agents: pick a default Action category or author custom .action/.entity schemas, generate actionc/TIDL stubs for C#, C++, JavaScript or Flutter-Tizen/Dart, implement the generated ServiceBase, register provider metadata and verify with action-tool.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Samsung Electronics"
+      },
+      "homepage": "https://github.com/Samsung/tizen-agent-skills/tree/main/tizen-action-skills",
+      "repository": "https://github.com/Samsung/tizen-agent-skills",
+      "license": "Apache-2.0",
+      "category": "Productivity",
+      "keywords": [
+        "tizen",
+        "tizen-action",
+        "action-framework",
+        "actionc",
+        "tidl",
+        "rpc-port",
+        "action-provider",
+        "samsung",
+        "samsung-tv",
+        "dotnet",
+        "native-app",
+        "web-app",
+        "flutter-tizen",
+        "claude-code",
+        "agent-skills",
+        "ai-agent"
+      ]
+    }
+  ]
+}

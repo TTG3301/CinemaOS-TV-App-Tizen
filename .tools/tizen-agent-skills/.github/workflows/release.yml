@@ -1,0 +1,205 @@
+name: Release (tizen-agent-skills)
+
+# Lives at the ROOT of the tizen-agent-skills repository. The repository
+# releases as a whole under the tag prefix tizen-agent-skills-vX.Y.Z. A single
+# GitHub Release publishes assets from every plugin:
+#   - tizen-sdk-skills:  tizen-sdk-v<plugin-version>.zip (CLI dist),
+#                         tizen-ai-extension-v<plugin-version>.vsix (VS Code),
+#                         tizen-sdk-skills-source-v<plugin-version>.zip (source)
+#   - tizen-action-skills: tizen-action-skills-source-v<plugin-version>.zip (source)
+#
+# The release version (from root package.json) is independent from each
+# plugin's own version. Every asset is stamped with its plugin's declared
+# version, not the release version, so the two can advance independently.
+on:
+  push:
+    tags:
+      - "tizen-agent-skills-v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to create (for example, tizen-agent-skills-v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+# Serialize runs per tag: concurrent runs built from different commits
+# would race each other updating the same release.
+concurrency:
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build & Release
+    runs-on: ubuntu-latest
+    env:
+      # A tag push supplies github.ref_name. A manual run supplies release_tag.
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          clean: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: tizen-sdk-skills/.nvmrc
+
+      - name: Install pnpm
+        run: npm install -g pnpm@10
+
+      - name: Verify toolchain
+        run: |
+          node --version
+          pnpm --version
+
+      - name: Derive release version from tag
+        id: ver
+        run: |
+          set -euo pipefail
+          case "${RELEASE_TAG}" in
+            tizen-agent-skills-v*) ;;
+            *) echo "Tag '${RELEASE_TAG}' must look like tizen-agent-skills-vX.Y.Z" >&2; exit 1 ;;
+          esac
+          VERSION="${RELEASE_TAG#tizen-agent-skills-v}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      # The release version (from root package.json) must match the tag.
+      # Plugin versions are NOT checked against the tag — they advance
+      # independently.
+      - name: Check release version against root package.json
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          declared="$(node -p "require('./package.json').version")"
+          if [ "${declared}" != "${VERSION}" ]; then
+            echo "::error file=package.json::root version ${declared} does not match tag version ${VERSION}"
+            exit 1
+          fi
+
+      # ── tizen-sdk-skills: build CLI and VSIX ─────────────────────────────
+      # The CLI zip and VSIX are stamped with the plugin's own version
+      # (tizen-sdk-skills/package.json, tizen-sdk-skills/vscode/package.json),
+      # not the release version, so they can advance independently.
+
+      - name: Read tizen-sdk-skills plugin version
+        id: sdk_ver
+        run: |
+          SDK_VERSION="$(node -p "require('./tizen-sdk-skills/package.json').version")"
+          echo "version=${SDK_VERSION}" >> "$GITHUB_OUTPUT"
+
+      # tizen-cli and the VS Code extension are pnpm-managed (pnpm-lock.yaml),
+      # the same way ci.yml installs them.
+      - name: Install dependencies (tizen-cli)
+        working-directory: tizen-sdk-skills/tizen-cli
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (tizen-cli)
+        working-directory: tizen-sdk-skills/tizen-cli
+        run: pnpm run build
+
+      - name: Package dist directory
+        working-directory: tizen-sdk-skills/tizen-cli
+        run: zip -r "tizen-sdk-v${{ steps.sdk_ver.outputs.version }}.zip" dist/
+
+      - name: Install dependencies (vscode extension)
+        working-directory: tizen-sdk-skills/vscode
+        run: pnpm install --frozen-lockfile
+
+      # Pass the plugin's own version to vsce so the packaged extension
+      # version matches the plugin manifest, not the release tag.
+      - name: Package VS Code extension (VSIX)
+        working-directory: tizen-sdk-skills/vscode
+        env:
+          SDK_VERSION: ${{ steps.sdk_ver.outputs.version }}
+        run: |
+          pnpm exec vsce package "${SDK_VERSION}" --no-git-tag-version \
+            --out "tizen-ai-extension-v${SDK_VERSION}.vsix"
+
+      # ── Source zips for every plugin ────────────────────────────────────
+      # Each plugin's source directory is packaged separately so consumers
+      # can download only the plugin they need. git archive produces a zip
+      # of only the git-tracked files under that directory — no node_modules,
+      # dist/ or other build output. The zip filename uses the plugin's own
+      # version so it matches the CLI zip and VSIX of the same plugin.
+      - name: Package tizen-sdk-skills source zip
+        env:
+          SDK_VERSION: ${{ steps.sdk_ver.outputs.version }}
+        run: |
+          git archive --format=zip --prefix=tizen-sdk-skills/ HEAD tizen-sdk-skills/ \
+            -o "tizen-sdk-skills-source-v${SDK_VERSION}.zip"
+
+      - name: Read tizen-action-skills plugin version
+        id: action_ver
+        run: |
+          ACTION_VERSION="$(node -p "require('./tizen-action-skills/package.json').version")"
+          echo "version=${ACTION_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Package tizen-action-skills source zip
+        env:
+          ACTION_VERSION: ${{ steps.action_ver.outputs.version }}
+        run: |
+          git archive --format=zip --prefix=tizen-action-skills/ HEAD tizen-action-skills/ \
+            -o "tizen-action-skills-source-v${ACTION_VERSION}.zip"
+
+      # Re-running an existing tag updates the release in place instead of
+      # deleting it: assets are replaced by name (--clobber), so the
+      # name-based download URLs stay valid for anyone they were shared
+      # with.
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          SDK_VERSION: ${{ steps.sdk_ver.outputs.version }}
+          ACTION_VERSION: ${{ steps.action_ver.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          CLI_ZIP="tizen-sdk-skills/tizen-cli/tizen-sdk-v${SDK_VERSION}.zip"
+          VSIX="tizen-sdk-skills/vscode/tizen-ai-extension-v${SDK_VERSION}.vsix"
+          SDK_SRC_ZIP="tizen-sdk-skills-source-v${SDK_VERSION}.zip"
+          ACTION_SRC_ZIP="tizen-action-skills-source-v${ACTION_VERSION}.zip"
+
+          if gh release view "${RELEASE_TAG}" &>/dev/null; then
+            echo "Release ${RELEASE_TAG} exists; updating it in place"
+
+            # Only a manual run may move the tag. A tag-push run must NEVER
+            # push the tag back: once runs for two different commits exist,
+            # each re-push really moves the tag, every real move fires
+            # another tag-push event, and the runs retrigger each other
+            # forever, ping-ponging the tag between commits.
+            if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+              git tag -f "${RELEASE_TAG}" "${SHA}"
+              git push -f origin "refs/tags/${RELEASE_TAG}"
+            fi
+
+            # Replace assets by name so their download URLs stay stable.
+            gh release upload "${RELEASE_TAG}" --clobber \
+              "${CLI_ZIP}" "${VSIX}" "${SDK_SRC_ZIP}" "${ACTION_SRC_ZIP}"
+
+            # Regenerate the notes at the new commit.
+            gh release edit "${RELEASE_TAG}" --target "${SHA}" --draft=false
+          else
+            echo "Creating new release ${RELEASE_TAG}"
+            gh release create "${RELEASE_TAG}" \
+              --target "${SHA}" \
+              --title "${RELEASE_TAG}" \
+              --generate-notes \
+              "${CLI_ZIP}" "${VSIX}" "${SDK_SRC_ZIP}" "${ACTION_SRC_ZIP}"
+          fi
+
+          # GitHub auto-generates "Source code (zip)" and "Source code (tar.gz)"
+          # for every release. These are full-repository snapshots — redundant
+          # with the per-plugin source zips uploaded above. Delete them so
+          # the release page only shows the curated assets. Use || true
+          # because the assets may already be gone (re-run) or GitHub may
+          # rename them.
+          gh release delete-asset "${RELEASE_TAG}" "Source code (zip)" --yes 2>/dev/null || true
+          gh release delete-asset "${RELEASE_TAG}" "Source code (tar.gz)" --yes 2>/dev/null || true

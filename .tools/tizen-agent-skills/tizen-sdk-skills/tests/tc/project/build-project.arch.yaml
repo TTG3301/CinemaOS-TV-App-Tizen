@@ -1,0 +1,39 @@
+# TC-CLI-026: Build with specific arch (GBS)
+id: tizen-sdk.build-project.arch
+plugin: tizen-sdk
+command: build-project
+tier: mutating
+status: draft
+since_cli: 1.0.0
+description: "build-project --arch armv7l returns success with artifacts"
+
+requires:
+  capabilities: [sdk, gbs]
+
+# NOTE (2026-09-01): two problems. --project pointed at /tmp/tizen-apps/MyApp,
+# a path create-project can never produce (package IDs must be exactly 10
+# alphanumeric characters; "myapp" is 5). Separately — and this is why the
+# TC title says "(GBS)" while the original argv pointed at a plain native
+# project — --arch is documented as "for GBS/platform builds" and is a
+# silent no-op otherwise: requesting armv7l against a native .tpk project
+# still produces an x86_64.tpk with no warning. Repointed at a `platform`
+# type project (create-project --type platform --template dali-demo), where
+# --arch genuinely changes the output (verified: produces
+# GBS-ROOT/.../armv7l/RPMS/*.armv7l.rpm).
+# NOTE (2026-09-23): capability gbs declared — GBS/platform builds need a Linux host with gbs and
+# ~/GBS-ROOT; tizen-build-project.ps1 has no GBS path (fails 'Could not detect project type').
+# Not runnable on the Windows host of this pass; stays draft.
+# NOTE (2026-09-28): out of scope of the installer pass on this Windows host — stays draft.
+# NOTE (2026-12-07): the "silent no-op" above is fixed: on a Native project --arch is now
+# written to tizen_native_project.yaml (armv7l -> arm, i586 -> x86) before tz build and
+# the .tpk is built for it (common/lib/tests/build-project-arch.test.js). This TC stays
+# on the Platform path; a Native --arch run would leave the shared MyNativeApp fixture
+# set to ARM for the emulator TCs that follow it.
+lanes:
+  cli:
+    argv: ["tizen-sdk", "build-project", "--project", "/tmp/tizen-apps/MyPlatformApp01", "--arch", "armv7l"]
+    timeout_sec: 300
+    expect:
+      status: success
+      jsonpath:
+        - { path: "$.result.artifacts", min_length: 1 }

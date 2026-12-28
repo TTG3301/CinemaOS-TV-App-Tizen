@@ -1,0 +1,18 @@
+# TC-CLI-082: With breakpoints
+id: tizen-sdk.dotnet-debug.breakpoints
+plugin: tizen-sdk
+command: dotnet-debug
+tier: device
+status: approved
+since_cli: 1.0.0
+description: "dotnet-debug --app-id --breakpoints returns success"
+
+lanes:
+  cli:
+    # NOTE (2026-09-22): /tmp fixture paths and hardcoded app ids replaced by ${FIXTURE_*}
+    # placeholders (scripts/prepare-device-fixtures.mjs); executed on Windows via
+    # run-device-tier.mjs --include-drafts — passed; promoted draft → approved.
+    argv: ["tizen-sdk", "dotnet-debug", "--app-id", "${FIXTURE_DOTNET_APP_ID}", "--breakpoints", "Program.cs:25,App.cs:10"]
+    timeout_sec: 120
+    expect:
+      status: success

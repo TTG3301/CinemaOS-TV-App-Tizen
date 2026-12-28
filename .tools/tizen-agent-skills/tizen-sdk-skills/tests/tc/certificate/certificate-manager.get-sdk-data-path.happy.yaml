@@ -1,0 +1,28 @@
+# Verify certificate-manager get-sdk-data-path returns success (read-only action).
+# Source: command-specs/certificate.ts — action get-sdk-data-path, no side effects
+id: tizen-sdk.certificate-manager.get-sdk-data-path.happy
+plugin: tizen-sdk
+command: certificate-manager
+tier: safe
+status: approved
+since_cli: 1.0.0
+description: "certificate-manager get-sdk-data-path returns success with SDK data path"
+
+# resolveSdkDataPath() needs a configured SDK root (or an sdb inside an SDK on
+# PATH); otherwise the action fails with sdk_path_not_set. The CI safe-tier
+# gate skips this TC (--skip-requires=sdk).
+requires:
+  capabilities: [sdk]
+
+lanes:
+  cli:
+    argv:
+      [
+        "tizen-sdk",
+        "certificate-manager",
+        "--action",
+        "get-sdk-data-path",
+      ]
+    timeout_sec: 30
+    expect:
+      status: success

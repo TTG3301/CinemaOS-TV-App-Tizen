@@ -1,0 +1,27 @@
+# TC-CLI-016: List by type
+id: tizen-sdk.list-templates.by-type
+plugin: tizen-sdk
+command: list-templates
+tier: safe
+status: approved
+since_cli: 1.0.0
+description: "list-templates --type native returns success with filtered templates"
+
+# The template catalogue is read from the installed SDK — without one the
+# command fails, so the CI safe-tier gate skips this TC (--skip-requires=sdk).
+requires:
+  capabilities: [sdk]
+
+lanes:
+  cli:
+    argv: ["tizen-sdk", "list-templates", "--type", "native"]
+    # One `tz list templates` run takes ~7 s on a slow Windows PC, plus ~7 s of
+    # PowerShell start-up; the first run after a plugin install lists twice.
+    timeout_sec: 60
+    expect:
+      status: success
+      jsonpath:
+        - { path: "$.result.templates", min_length: 1 }
+        # Issue #72: an empty list for the requested type is a template_not_found
+        # failure, so a success envelope must carry at least one native template.
+        - { path: "$.result.templates.native", min_length: 1 }
